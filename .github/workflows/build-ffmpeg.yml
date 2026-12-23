@@ -40,18 +40,32 @@ jobs:
           ./ffmpeg-android-maker.sh \
             --enable-libx264 \
             --enable-libx265 \
+            --enable-libopus \
+            --enable-libmp3lame \
+            --enable-libdav1d \
+            --enable-libwebp \
             --source-git-tag=n7.1 \
             --target-abis=arm64-v8a,armeabi-v7a \
             --android-api-level=24
 
       - name: Package jniLibs as libffmpeg.so
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
         run: |
           mkdir -p out/arm64-v8a out/armeabi-v7a
+          SYSROOT_LIB="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib"
+          STRIP_BIN="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
           for ABI in arm64-v8a armeabi-v7a; do
             FF_BIN=$(find ffmpeg-android-maker/build/ffmpeg/${ABI} ffmpeg-android-maker/output -name "ffmpeg" -type f | head -n 1)
             echo "Found ffmpeg for ${ABI}: ${FF_BIN}"
             cp "${FF_BIN}" out/${ABI}/libffmpeg.so
             cp -f ffmpeg-android-maker/output/lib/${ABI}/*.so out/${ABI}/ 2>/dev/null || true
+            if [ "${ABI}" = "arm64-v8a" ]; then
+              cp "${SYSROOT_LIB}/aarch64-linux-android/libc++_shared.so" out/${ABI}/libc++_shared.so
+            else
+              cp "${SYSROOT_LIB}/arm-linux-androideabi/libc++_shared.so" out/${ABI}/libc++_shared.so
+            fi
+            "${STRIP_BIN}" --strip-unneeded out/${ABI}/libc++_shared.so || true
           done
           ls -lh out/arm64-v8a out/armeabi-v7a
 
