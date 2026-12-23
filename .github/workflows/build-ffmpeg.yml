@@ -21,7 +21,10 @@ jobs:
         id: setup-ndk
         run: |
           SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          NDK_PATH=$(ls -d "${SDK_PATH}/ndk/"* | sort -V | tail -n 1)
+          NDK_PATH=$(ls -d "${SDK_PATH}/ndk/"2[78].* 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "${NDK_PATH}" ]; then
+            NDK_PATH=$(ls -d "${SDK_PATH}/ndk/"* | sort -V | tail -n 1)
+          fi
           echo "Using SDK: ${SDK_PATH}"
           echo "Using NDK: ${NDK_PATH}"
           echo "sdk-path=${SDK_PATH}" >> "$GITHUB_OUTPUT"
