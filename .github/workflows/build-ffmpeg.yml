@@ -17,12 +17,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y autoconf automake libtool pkg-config nasm yasm cmake ninja-build git curl unzip
 
-      - name: Setup Android NDK
-        uses: nttld/setup-ndk@v1
+      - name: Locate preinstalled Android NDK
         id: setup-ndk
-        with:
-          ndk-version: r27c
-          add-to-path: false
+        run: |
+          NDK_PATH=$(ls -d "${ANDROID_HOME}/ndk/"* | sort -V | tail -n 1)
+          echo "Using NDK: ${NDK_PATH}"
+          echo "ndk-path=${NDK_PATH}" >> "$GITHUB_OUTPUT"
 
       - name: Clone ffmpeg-android-maker
         run: |
