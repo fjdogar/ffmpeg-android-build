@@ -1,0 +1,66 @@
+name: Build Android FFmpeg (x264 + x265)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool pkg-config nasm yasm cmake ninja-build git curl unzip
+
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r26d
+          add-to-path: false
+
+      - name: Clone ffmpeg-android-maker
+        run: |
+          git clone --depth 1 https://github.com/Javernaut/ffmpeg-android-maker.git
+
+      - name: Build FFmpeg (x264 + x265) for arm64-v8a and armeabi-v7a
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          cd ffmpeg-android-maker
+          ./ffmpeg-android-maker.sh \
+            --enable-libx264 \
+            --enable-libx265 \
+            --source-git-tag=n7.1 \
+            --target-abis=arm64-v8a,armeabi-v7a \
+            --android-api-level=24 \
+            --bin \
+            -- \
+            --enable-gpl \
+            --enable-version3 \
+            --enable-mediacodec \
+            --enable-jni \
+            --enable-ffmpeg \
+            --disable-ffplay \
+            --disable-ffprobe \
+            --disable-doc
+
+      - name: Package jniLibs as libffmpeg.so
+        run: |
+          mkdir -p out/arm64-v8a out/armeabi-v7a
+          for ABI in arm64-v8a armeabi-v7a; do
+            cp ffmpeg-android-maker/output/${ABI}/bin/ffmpeg out/${ABI}/libffmpeg.so
+            cp -f ffmpeg-android-maker/output/${ABI}/lib/*.so out/${ABI}/ 2>/dev/null || true
+          done
+          ls -lh out/arm64-v8a out/armeabi-v7a
+
+      - name: Upload jniLibs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-android-jnilibs
+          path: out/
