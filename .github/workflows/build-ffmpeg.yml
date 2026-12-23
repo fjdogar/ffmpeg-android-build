@@ -33,9 +33,8 @@ jobs:
       - name: Clone ffmpeg-android-maker
         run: |
           git clone --depth 1 https://github.com/Javernaut/ffmpeg-android-maker.git
-          sed -i 's/-DENABLE_ASSEMBLY=ON/-DENABLE_ASSEMBLY=OFF/g; s/-DENABLE_ASSEMBLY=1/-DENABLE_ASSEMBLY=OFF/g' ffmpeg-android-maker/scripts/libx265/build.sh
-          grep -q 'ENABLE_ASSEMBLY=OFF' ffmpeg-android-maker/scripts/libx265/build.sh || sed -i 's/cmake /cmake -DENABLE_ASSEMBLY=OFF /g' ffmpeg-android-maker/scripts/libx265/build.sh
-          grep -n "cmake\|ENABLE_ASSEMBLY" ffmpeg-android-maker/scripts/libx265/build.sh || true
+          sed -i 's/LIBX265_VERSION=4.1/LIBX265_VERSION=3.6/g' ffmpeg-android-maker/scripts/libx265/download.sh
+          cat ffmpeg-android-maker/scripts/libx265/download.sh
 
       - name: Build FFmpeg (x264 + x265) for arm64-v8a and armeabi-v7a
         env:
